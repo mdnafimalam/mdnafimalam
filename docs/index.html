@@ -25,6 +25,10 @@ body{
   line-height:1.65;
 }
 a{color:inherit;text-decoration:none}
+a:focus-visible{outline:2px solid #f0aab1;outline-offset:4px}
+.skip-link{position:absolute;top:8px;left:8px;z-index:99;padding:10px;background:#fff;color:#111;transform:translateY(-180%)}
+.skip-link:focus{transform:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
 img{max-width:100%}
 .container{width:min(1160px,calc(100% - 40px));margin:auto}
 header{
@@ -178,7 +182,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
 }
 @media(max-width:650px){
   .container{width:calc(100% - 30px)}.nav{align-items:flex-start;flex-direction:column;padding:14px 0}
-  nav{gap:13px}.hero{padding:60px 0}.hero h1{font-size:clamp(2.8rem,13vw,4.5rem)}
+  header{position:relative}nav{gap:13px}.hero{padding:60px 0}.hero h1{font-size:clamp(2.8rem,13vw,4.5rem)}
   .profile-photo{height:auto;max-height:430px;object-fit:contain;background:#fff}
   .focus-grid,.skill-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}
   section{padding:64px 0}.panel,.contact-main{padding:22px}.actions .btn{width:100%}
@@ -186,21 +190,22 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
 </style>
 </head>
 <body>
+<a class="skip-link" href="#home">Skip to content</a>
 <header>
   <div class="container nav">
     <a class="brand" href="#home">Md Nafim <span>Alam</span></a>
-    <nav>
+    <nav aria-label="Primary navigation">
       <a href="#about">About</a>
       <a href="#projects">Projects</a>
       <a href="#skills">Skills</a>
       <a href="#experience">Experience</a>
       <a href="#contact">Contact</a>
-      <a class="nav-resume" href="Md_Nafim_Alam_Resume.pdf" target="_blank">Resume ↗</a>
+      <a class="nav-resume" href="Md_Nafim_Alam_Resume.pdf" target="_blank" rel="noopener noreferrer">Resume ↗</a>
     </nav>
   </div>
 </header>
 
-<main id="home">
+<main id="home" tabindex="-1">
   <div class="container hero">
     <div>
       <div class="kicker">MIS · Business Analytics · Information Systems</div>
@@ -209,14 +214,14 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
       <p class="lead">Management Information Systems student building hands-on projects with SQL, Python, analytics, databases, and information systems.</p>
       <div class="actions">
         <a class="btn primary" href="#projects">View projects →</a>
-        <a class="btn" href="Md_Nafim_Alam_Resume.pdf" target="_blank">Open resume ↗</a>
+        <a class="btn" href="Md_Nafim_Alam_Resume.pdf" target="_blank" rel="noopener noreferrer">Open resume ↗</a>
         <a class="btn" href="https://www.linkedin.com/in/md-nafim-alam-129624404/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
         <a class="btn" href="https://github.com/mdnafimalam" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </div>
     </div>
 
     <div class="profile-card">
-      <img class="profile-photo" src="https://raw.githubusercontent.com/mdnafimalam/mdnafimalam/main/docs/cd%201-247981.jpg" alt="Professional portrait of Md Nafim Alam">
+      <img class="profile-photo" src="cd%201-247981.jpg" alt="Professional portrait of Md Nafim Alam">
       <div class="profile-info">
         <h3>Business perspective. Technical curiosity.</h3>
         <p>Expected graduation · December 2027</p>
@@ -358,7 +363,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
         <p>I’m interested in internships and early-career opportunities across business analytics, data analytics, information systems, and technology operations.</p>
         <div class="actions">
           <a class="btn primary" href="mailto:mdnafimalam@gmail.com">Email me ↗</a>
-          <a class="btn" href="Md_Nafim_Alam_Resume.pdf" target="_blank">Open resume ↗</a>
+          <a class="btn" href="Md_Nafim_Alam_Resume.pdf" target="_blank" rel="noopener noreferrer">Open resume ↗</a>
         </div>
       </div>
       <div class="link-list">

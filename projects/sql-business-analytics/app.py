@@ -53,10 +53,14 @@ if not DB.exists():
         st.stop()
 
 @st.cache_data
-def load_lines():
+def load_lines(db_modified_ns):
     return load_sales(DB)
 
-data = load_lines()
+try:
+    data = load_lines(DB.stat().st_mtime_ns)
+except (OSError, sqlite3.Error, pd.errors.DatabaseError, ValueError):
+    st.error("The demonstration database could not be read. Please retry after it is repaired.")
+    st.stop()
 if data.empty:
     st.warning("No completed sales found.")
     st.stop()
@@ -101,8 +105,9 @@ period_days = (end - start).days + 1
 prev_end = start - pd.Timedelta(days=1)
 prev_start = start - pd.Timedelta(days=period_days)
 previous = filter_sales(data, prev_start, prev_end, categories, regions, segments)
-prev_revenue = previous["revenue"].sum()
-prev_orders = previous["order_id"].nunique()
+prior_covered = prev_start >= earliest and prev_end <= latest
+prev_revenue = previous["revenue"].sum() if prior_covered else 0
+prev_orders = previous["order_id"].nunique() if prior_covered else 0
 revenue_delta = f"{(revenue / prev_revenue - 1) * 100:+.1f}%" if prev_revenue else None
 orders_delta = f"{(orders / prev_orders - 1) * 100:+.1f}%" if prev_orders else None
 
@@ -126,7 +131,7 @@ by_product = filtered.groupby("product_name")["revenue"].sum().sort_values(ascen
 if page == "Executive Overview":
     metrics()
     if not prev_revenue:
-        st.caption("Growth deltas unavailable: no comparable sales in the preceding period.")
+        st.caption("Growth deltas unavailable: the preceding period lacks full dataset coverage or has no comparable sales.")
     st.markdown("### Revenue trends & product mix")
     st.caption("Monthly sales trend and contribution by product category")
     left, right = st.columns([1.5, 1])
@@ -224,3 +229,4 @@ else:
 
 st.divider()
 st.caption("RETAIL INTELLIGENCE  ·  Built with Python, SQL, SQLite, Pandas & Streamlit  ·  Synthetic demonstration data  ·  Portfolio project")
+

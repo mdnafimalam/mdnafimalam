@@ -1,7 +1,7 @@
 """Explainable activity-pattern analytics; no personal identifiers are required."""
 import csv
 import io
-from datetime import datetime
+from datetime import datetime, timezone
 from math import log1p
 
 HEADERS={"timestamp","source_id","channel","outcome"}
@@ -9,31 +9,38 @@ OUTCOMES={"answered","missed","blocked","voicemail","other"}
 WEEKDAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
 
 def parse_events(text):
-    reader=csv.DictReader(io.StringIO(text))
-    if not reader.fieldnames or not HEADERS.issubset(reader.fieldnames):
+    reader=csv.DictReader(io.StringIO(text), strict=True)
+    if not reader.fieldnames or not HEADERS.issubset(reader.fieldnames) or len(set(reader.fieldnames)) != len(reader.fieldnames):
         raise ValueError("CSV requires timestamp, source_id, channel, outcome")
     events=[]
     for lineno,row in enumerate(reader,2):
         try:
+            if None in row or any(row[key] is None for key in HEADERS):
+                raise ValueError("Incorrect number of columns")
             stamp=datetime.fromisoformat((row["timestamp"] or "").strip().replace("Z","+00:00"))
             source=(row["source_id"] or "").strip()
             channel=(row["channel"] or "").strip().lower()
             outcome=(row["outcome"] or "").strip().lower()
         except (ValueError,TypeError,AttributeError) as exc:
             raise ValueError(f"Line {lineno}: invalid timestamp or row") from exc
-        if not source or not channel or len(source)>100 or outcome not in OUTCOMES:
+        if not source or not channel or len(source)>100 or len(channel)>100 or outcome not in OUTCOMES:
             raise ValueError(f"Line {lineno}: invalid source, channel, or outcome")
         events.append({"timestamp":stamp,"source_id":source,"channel":channel,"outcome":outcome})
     if not events:
         raise ValueError("No events found")
     if len({e["timestamp"].tzinfo is None for e in events})>1:
         raise ValueError("Use consistently timezone-aware or naive timestamps")
+    if events[0]["timestamp"].tzinfo is not None:
+        for event in events:
+            event["timestamp"] = event["timestamp"].astimezone(timezone.utc)
     return sorted(events,key=lambda x:x["timestamp"])
 
 def filter_events(events,sources=None,outcomes=None,channels=None,start_date=None,end_date=None):
-    sources=set(sources) if sources else None
-    outcomes=set(outcomes) if outcomes else None
-    channels=set(channels) if channels else None
+    sources=set(sources) if sources is not None else None
+    outcomes=set(outcomes) if outcomes is not None else None
+    channels=set(channels) if channels is not None else None
+    if start_date and end_date and start_date > end_date:
+        raise ValueError("Start date must not be after end date")
     filtered=[]
     for e in events:
         day=e["timestamp"].date()
@@ -140,3 +147,13 @@ def quality_summary(events):
         "first_timestamp":min(e["timestamp"] for e in events),
         "last_timestamp":max(e["timestamp"] for e in events),
     }
+
+
+
+def spreadsheet_safe(value):
+    """Neutralize spreadsheet formulas in untrusted exported text cells."""
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    if isinstance(value, str) and value.startswith(("\t", "\r", "\n")):
+        return "'" + value
+    return value

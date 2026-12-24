@@ -2,7 +2,7 @@ import unittest
 from datetime import date
 from analysis import (
     parse_events,overview,hourly_counts,daily_counts,source_summary,
-    filter_events,outcome_counts,channel_counts,weekday_hour_matrix,quality_summary
+    filter_events,outcome_counts,channel_counts,weekday_hour_matrix,quality_summary,spreadsheet_safe
 )
 
 CSV="""timestamp,source_id,channel,outcome
@@ -41,9 +41,29 @@ class TestSignalScope(unittest.TestCase):
     def test_timezone_mixture(self):
         with self.assertRaises(ValueError):
             parse_events("timestamp,source_id,channel,outcome\n2026-01-01T10:00:00,A,call,missed\n2026-01-01T10:00:00Z,B,call,missed")
+    def test_empty_selection(self):
+        for name in ("sources","channels","outcomes"):
+            with self.subTest(name=name):
+                self.assertEqual(filter_events(self.events, **{name: []}), [])
+    def test_offset_normalization(self):
+        events=parse_events("timestamp,source_id,channel,outcome\n2026-01-01T23:00:00-05:00,A,call,missed\n2026-01-02T04:00:00Z,A,call,missed")
+        self.assertEqual(daily_counts(events), {"2026-01-02": 2})
+        self.assertEqual(hourly_counts(events)[4], 2)
+        self.assertEqual(quality_summary(events)["duplicate_rows"], 1)
+    def test_bad_column_count(self):
+        with self.assertRaises(ValueError):
+            parse_events(CSV + "2026-01-02T04:00:00,A,call,missed,extra")
+    def test_spreadsheet_formula(self):
+        for text in ("=1+1", " +SUM(A1)", "-1", "@SUM(A1)", "\ttext"):
+            self.assertEqual(spreadsheet_safe(text), "'" + text)
+        self.assertEqual(spreadsheet_safe("SRC-A"), "SRC-A")
+    def test_reversed_dates(self):
+        with self.assertRaises(ValueError):
+            filter_events(self.events,start_date=date(2026,8,2),end_date=date(2026,8,1))
     def test_empty(self):
         with self.assertRaises(ValueError):
             parse_events("timestamp,source_id,channel,outcome\n")
 
 if __name__=="__main__":
     unittest.main()
+

@@ -1,5 +1,7 @@
 """SignalScope — privacy-first, explainable communication activity intelligence."""
 from pathlib import Path
+import csv
+from html import escape
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -95,6 +97,12 @@ PLOT_LAYOUT=dict(
     hoverlabel=dict(bgcolor="#171217"),
 )
 
+def safe_csv(frame):
+    export = frame.copy()
+    for column in export.select_dtypes(include=["object", "string"]).columns:
+        export[column] = export[column].map(analytics.spreadsheet_safe)
+    return export.to_csv(index=False)
+
 # ---------- Data loading ----------
 with st.sidebar:
     st.markdown("### 📡 SignalScope")
@@ -128,8 +136,8 @@ else:
 
 try:
     events=parse_events(raw)
-except ValueError as exc:
-    st.error(str(exc))
+except (ValueError, csv.Error, OverflowError) as exc:
+    st.error(f"Invalid CSV: {exc}")
     st.stop()
 
 all_sources=sorted({e["source_id"] for e in events})
@@ -152,7 +160,7 @@ with st.sidebar:
 
     st.markdown("### Display")
     trend_style=st.selectbox("Trend chart",["Area","Line"],index=0)
-    top_n=st.slider("Ranking rows",3,max(3,min(20,len(all_sources))),min(8,max(3,len(all_sources))))
+    top_n=st.slider("Ranking rows",3,max(3,min(20,len(all_sources))),min(8,max(3,min(20,len(all_sources)))))
     min_score=st.slider("Minimum activity score",0,100,0,5)
     show_raw=st.toggle("Show raw event table",value=False)
     st.caption("Activity score is a descriptive heuristic, not a fraud or legal-risk prediction.")
@@ -160,7 +168,8 @@ with st.sidebar:
 if isinstance(date_window,(tuple,list)) and len(date_window)==2:
     start_date,end_date=date_window
 else:
-    start_date=end_date=date_window
+    st.info("Choose both a start and an end date.")
+    st.stop()
 
 filtered=filter_events(
     events,
@@ -198,6 +207,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+st.caption("Timestamps: UTC for offset-aware records; supplied local clock for naive records.")
 st.markdown(
     '<div class="notice">Responsible-use note: SignalScope highlights descriptive activity patterns. '
     'It does not identify people, prove intent, detect fraud, determine consent, or provide legal conclusions.</div>',
@@ -263,7 +273,7 @@ with tabs[0]:
 
     st.markdown(
         f'''<div class="insight-grid">
-        <div class="insight"><b>Highest-ranked source</b><span>{top["source_id"] if top is not None else "—"} · score {top["score"] if top is not None else "—"}</span></div>
+        <div class="insight"><b>Highest-ranked source</b><span>{escape(str(top["source_id"])) if top is not None else "—"} · score {top["score"] if top is not None else "—"}</span></div>
         <div class="insight"><b>Busiest day</b><span>{busiest_day} · {busiest_count} events</span></div>
         <div class="insight"><b>Coverage</b><span>{start_date} → {end_date}</span></div>
         </div>''',unsafe_allow_html=True
@@ -282,7 +292,7 @@ with tabs[0]:
     )
     st.download_button(
         "Download ranking CSV",
-        summary.to_csv(index=False),
+        safe_csv(summary),
         "signalscope_source_ranking.csv",
         "text/csv",
         use_container_width=False,
@@ -308,7 +318,7 @@ with tabs[1]:
     c1,c2=st.columns([1.4,1])
     with c1:
         by_day=source_df.assign(date=source_df["timestamp"].dt.date).groupby("date").size().reset_index(name="events")
-        fig=px.bar(by_day,x="date",y="events",title=f"{source_pick} activity timeline")
+        fig=px.bar(by_day,x="date",y="events",title="Selected source activity timeline")
         fig.update_traces(marker_color="#a93444")
         fig.update_layout(**PLOT_LAYOUT)
         st.plotly_chart(fig,use_container_width=True)
@@ -389,7 +399,7 @@ with tabs[3]:
     export_df=df[["timestamp","source_id","channel","outcome"]].copy()
     st.download_button(
         "Export filtered events",
-        export_df.to_csv(index=False),
+        safe_csv(export_df),
         "signalscope_filtered_events.csv",
         "text/csv"
     )
@@ -404,7 +414,7 @@ with tabs[4]:
 The source ranking uses an explainable heuristic:<br><br>
 <code>min(100, 22×ln(1+n) + 22×off-hours share + 18×blocked share + 18×unanswered share + 20×event share)</code>
 <br><br>
-Off-hours are before 08:00 or at/after 21:00 in the timestamp's supplied clock. The score is intentionally descriptive and deterministic — it is not trained on fraud, harassment, or legal labels.
+Off-hours are before 08:00 or at/after 21:00 in UTC for offset-aware data, or the supplied local clock for naive timestamps. The score is intentionally descriptive and deterministic — it is not trained on fraud, harassment, or legal labels.
 </div>
 """,unsafe_allow_html=True)
 
@@ -437,3 +447,4 @@ Off-hours are before 08:00 or at/after 21:00 in the timestamp's supplied clock. 
 
 st.markdown("---")
 st.caption("SignalScope · Built by Md Nafim Alam · Python · Streamlit · Plotly · Explainable analytics · Privacy-aware design")
+

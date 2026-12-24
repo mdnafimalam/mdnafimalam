@@ -23,9 +23,10 @@ PRODUCTS = [
 ]
 
 
-def main():
+def main(db_path=None):
+    target = Path(db_path) if db_path is not None else DB
     rng = random.Random(SEED)
-    with sqlite3.connect(DB) as con:
+    with sqlite3.connect(target) as con:
         con.executescript("""
         DROP TABLE IF EXISTS order_items;
         DROP TABLE IF EXISTS orders;
@@ -89,8 +90,9 @@ def main():
             "INSERT INTO order_items(order_item_id, order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?, ?)",
             items,
         )
-    print(f"Created {DB} with {len(orders)} orders and {len(items)} order lines.")
+    print(f"Created {target} with {len(orders)} orders and {len(items)} order lines.")
 
 
 if __name__ == "__main__":
     main()
+

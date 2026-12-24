@@ -40,7 +40,7 @@ header{
 .brand{font-weight:900;letter-spacing:-.04em;font-size:1.08rem}
 .brand span{color:var(--red2)}
 nav{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
-nav a{font-size:.86rem;color:var(--muted);font-weight:700}
+nav a{font-size:.86rem;color:var(--muted);font-weight:700;display:inline-flex;align-items:center;min-height:44px;padding:4px 2px}
 nav a:hover{color:#fff}
 .nav-resume{padding:9px 13px;border:1px solid #65323c;border-radius:10px;color:#fff;background:#211317}
 .hero{
@@ -182,7 +182,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
 }
 @media(max-width:650px){
   .container{width:calc(100% - 30px)}.nav{align-items:flex-start;flex-direction:column;padding:14px 0}
-  header{position:relative}nav{gap:13px}.hero{padding:60px 0}.hero h1{font-size:clamp(2.8rem,13vw,4.5rem)}
+  header{position:relative}nav{gap:4px 13px}.hero{padding:60px 0}.hero h1{font-size:clamp(2.8rem,13vw,4.5rem)}
   .profile-photo{height:auto;max-height:430px;object-fit:contain;background:#fff}
   .focus-grid,.skill-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}
   section{padding:64px 0}.panel,.contact-main{padding:22px}.actions .btn{width:100%}
@@ -232,7 +232,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
   <div class="container stats">
     <div class="stat"><strong>2</strong><span>Live applications</span></div>
     <div class="stat"><strong>SQL + Python</strong><span>Core project stack</span></div>
-    <div class="stat"><strong>CI Tested</strong><span>Automated project checks</span></div>
+    <div class="stat"><strong>CI Workflows</strong><span>Automated project checks configured</span></div>
     <div class="stat"><strong>Dec 2027</strong><span>Expected graduation</span></div>
   </div>
 
@@ -266,7 +266,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
       <div class="project-grid">
         <article class="project">
           <div class="project-visual">
-            <img src="https://raw.githubusercontent.com/mdnafimalam/mdnafimalam/main/projects/sql-business-analytics/retail-intelligence-executive-overview.png" alt="Retail Intelligence dashboard preview">
+            <img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/mdnafimalam/mdnafimalam/main/projects/sql-business-analytics/retail-intelligence-executive-overview.png" alt="Retail Intelligence dashboard preview">
           </div>
           <div class="project-body">
             <div class="project-top"><span>Project 01</span><span>Live</span></div>
@@ -284,7 +284,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
         </article>
 
         <article class="project">
-          <div class="project-visual"><img src="signalscope-preview.png" alt="SignalScope dashboard preview"></div>
+          <div class="project-visual"><img loading="lazy" decoding="async" src="signalscope-preview.png" alt="SignalScope dashboard preview"></div>
           <div class="project-body">
             <div class="project-top"><span>Project 02</span><span>Live</span></div>
             <h3>SignalScope — Pattern Intelligence</h3>

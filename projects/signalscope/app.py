@@ -291,8 +291,8 @@ with tabs[0]:
         },
     )
     st.download_button(
-        "Download ranking CSV",
-        safe_csv(summary),
+        "Download displayed ranking CSV",
+        safe_csv(summary_view),
         "signalscope_source_ranking.csv",
         "text/csv",
         use_container_width=False,

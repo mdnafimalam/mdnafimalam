@@ -1,6 +1,6 @@
 """Retail Intelligence — portfolio business analytics dashboard with synthetic data."""
 import sqlite3
-import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 import pandas as pd
@@ -8,7 +8,6 @@ import streamlit as st
 
 from analytics_core import load_sales, filter_sales, sales_kpis, data_quality
 
-DB = Path(__file__).with_name("retail_analytics.db")
 st.set_page_config(page_title="Retail Intelligence | SQL Analytics", page_icon="📈", layout="wide", initial_sidebar_state="expanded")
 st.markdown("""
 <style>
@@ -43,23 +42,20 @@ h3 { margin-top: 1.25rem; }
 </style>
 """, unsafe_allow_html=True)
 
-if not DB.exists():
-    try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from generate_data import main as generate_demo_data
-        generate_demo_data()
-    except (OSError, sqlite3.Error, ImportError) as exc:
-        st.error(f"Could not initialize the demonstration database: {exc}")
-        st.stop()
-
 @st.cache_data
-def load_lines(db_modified_ns):
-    return load_sales(DB)
+def load_lines():
+    # This portfolio uses synthetic data only. Generate an isolated database
+    # on each cold cache instead of trusting stale deployment-local files.
+    from generate_data import main as generate_demo_data
+    with TemporaryDirectory(prefix="retail-demo-") as directory:
+        db_path = Path(directory) / "retail.db"
+        generate_demo_data(db_path)
+        return load_sales(db_path)
 
 try:
-    data = load_lines(DB.stat().st_mtime_ns)
-except (OSError, sqlite3.Error, pd.errors.DatabaseError, ValueError):
-    st.error("The demonstration database could not be read. Please retry after it is repaired.")
+    data = load_lines()
+except (OSError, sqlite3.Error, pd.errors.DatabaseError, ValueError, ImportError):
+    st.error("The demonstration dataset could not be generated. Please retry.")
     st.stop()
 if data.empty:
     st.warning("No completed sales found.")

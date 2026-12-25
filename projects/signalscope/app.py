@@ -1,6 +1,7 @@
 """SignalScope — privacy-first, explainable communication activity intelligence."""
 from pathlib import Path
 import csv
+from hashlib import sha256
 from html import escape
 import pandas as pd
 import plotly.express as px
@@ -151,21 +152,28 @@ all_outcomes=sorted({e["outcome"] for e in events})
 min_date=min(e["timestamp"].date() for e in events)
 max_date=max(e["timestamp"].date() for e in events)
 
+# Reset dataset-dependent widget state before creating widgets.
+dataset_fingerprint = (source_mode, sha256(raw.encode("utf-8")).hexdigest())
+if st.session_state.get("dataset_fingerprint") != dataset_fingerprint:
+    for key in ("filter_dates", "filter_sources", "filter_channels", "filter_outcomes", "ranking_rows", "source_pick"):
+        st.session_state.pop(key, None)
+    st.session_state["dataset_fingerprint"] = dataset_fingerprint
+
 # ---------- Sidebar controls ----------
 with st.sidebar:
     st.markdown("### Filters")
     date_window=st.date_input(
         "Date range",
         value=(min_date,max_date),
-        min_value=min_date,max_value=max_date
+        min_value=min_date,max_value=max_date,key="filter_dates"
     )
-    selected_sources=st.multiselect("Sources",all_sources,default=all_sources)
-    selected_channels=st.multiselect("Channels",all_channels,default=all_channels)
-    selected_outcomes=st.multiselect("Outcomes",all_outcomes,default=all_outcomes)
+    selected_sources=st.multiselect("Sources",all_sources,default=all_sources,key="filter_sources")
+    selected_channels=st.multiselect("Channels",all_channels,default=all_channels,key="filter_channels")
+    selected_outcomes=st.multiselect("Outcomes",all_outcomes,default=all_outcomes,key="filter_outcomes")
 
     st.markdown("### Display")
     trend_style=st.selectbox("Trend chart",["Area","Line"],index=0)
-    top_n=st.slider("Ranking rows",3,max(3,min(20,len(all_sources))),min(8,max(3,min(20,len(all_sources)))))
+    top_n=st.slider("Ranking rows",3,max(3,min(20,len(all_sources))),min(8,max(3,min(20,len(all_sources)))),key="ranking_rows")
     min_score=st.slider("Minimum activity score",0,100,0,5)
     show_raw=st.toggle("Show raw event table",value=False)
     st.caption("Activity score is a descriptive heuristic, not a fraud or legal-risk prediction.")
@@ -308,7 +316,10 @@ with tabs[0]:
 with tabs[1]:
     st.markdown("### Source Explorer")
     st.caption("Drill into one pseudonymous source. Activity scores use the same filtered dataset as the overview ranking.")
-    source_pick=st.selectbox("Choose a source",sorted(df["source_id"].unique()))
+    source_options=sorted(df["source_id"].unique())
+    if st.session_state.get("source_pick") not in source_options:
+        st.session_state.pop("source_pick", None)
+    source_pick=st.selectbox("Choose a source",source_options,key="source_pick")
     source_events=[e for e in filtered if e["source_id"]==source_pick]
     source_df=pd.DataFrame(source_events)
     source_df["timestamp"]=pd.to_datetime(source_df["timestamp"])

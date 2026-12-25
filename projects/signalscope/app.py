@@ -302,14 +302,14 @@ with tabs[0]:
 # ---------- Source Explorer ----------
 with tabs[1]:
     st.markdown("### Source Explorer")
-    st.caption("Drill into one pseudonymous source without changing the global dataset.")
+    st.caption("Drill into one pseudonymous source. Activity scores use the same filtered dataset as the overview ranking.")
     source_pick=st.selectbox("Choose a source",sorted(df["source_id"].unique()))
     source_events=[e for e in filtered if e["source_id"]==source_pick]
     source_df=pd.DataFrame(source_events)
     source_df["timestamp"]=pd.to_datetime(source_df["timestamp"])
     source_df["hour"]=source_df["timestamp"].dt.hour
 
-    source_stats=source_summary(source_events)[0]
+    source_stats=summary.loc[summary["source_id"] == source_pick].iloc[0]
     s1,s2,s3,s4=st.columns(4)
     s1.metric("Events",source_stats["events"])
     s2.metric("Active days",source_stats["active_days"])

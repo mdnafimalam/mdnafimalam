@@ -244,8 +244,9 @@ with tabs[0]:
     left,right=st.columns([1.55,1])
 
     with left:
-        daily=daily_counts(filtered)
-        trend=pd.DataFrame({"date":list(daily.keys()),"events":list(daily.values())})
+        daily=df.groupby("date").size()
+        dates=pd.date_range(start_date,end_date,freq="D").date
+        trend=daily.reindex(dates,fill_value=0).rename_axis("date").reset_index(name="events")
         if trend_style=="Area":
             fig=px.area(trend,x="date",y="events",markers=True,title="Activity over time")
             fig.update_traces(line_color="#d05664",fillcolor="rgba(176,47,64,.22)")
@@ -317,7 +318,8 @@ with tabs[1]:
 
     c1,c2=st.columns([1.4,1])
     with c1:
-        by_day=source_df.assign(date=source_df["timestamp"].dt.date).groupby("date").size().reset_index(name="events")
+        by_day=source_df.assign(date=source_df["timestamp"].dt.date).groupby("date").size()
+        by_day=by_day.reindex(pd.date_range(start_date,end_date,freq="D").date,fill_value=0).rename_axis("date").reset_index(name="events")
         fig=px.bar(by_day,x="date",y="events",title="Selected source activity timeline")
         fig.update_traces(marker_color="#a93444")
         fig.update_layout(**PLOT_LAYOUT)

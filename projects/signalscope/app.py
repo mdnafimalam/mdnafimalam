@@ -136,6 +136,11 @@ else:
 
 try:
     events=parse_events(raw)
+    # Charts use pandas nanosecond timestamps and daily date ranges.
+    # Validate both the event times and their midnight boundaries before rendering.
+    for event in events:
+        pd.Timestamp(event["timestamp"]).as_unit("ns")
+        pd.Timestamp(event["timestamp"].date()).as_unit("ns")
 except (ValueError, csv.Error, OverflowError) as exc:
     st.error(f"Invalid CSV: {exc}")
     st.stop()

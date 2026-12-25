@@ -1,4 +1,5 @@
 """Retail Intelligence — portfolio business analytics dashboard with synthetic data."""
+import logging
 import sqlite3
 import sys
 from pathlib import Path
@@ -48,8 +49,9 @@ if not DB.exists():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from generate_data import main as generate_demo_data
         generate_demo_data()
-    except (OSError, sqlite3.Error, ImportError) as exc:
-        st.error(f"Could not initialize the demonstration database: {exc}")
+    except (OSError, sqlite3.Error, ImportError)  :
+        logging.getLogger(__name__).exception("Demonstration database initialization failed")
+        st.error("Could not initialize the demonstration database. Please contact the maintainer.")
         st.stop()
 
 @st.cache_data
@@ -115,7 +117,7 @@ def metrics():
     a, b, c, d = st.columns(4)
     a.metric("Total revenue", f"$" + f"{revenue:,.2f}", delta=revenue_delta)
     b.metric("Completed orders", f"{orders:,}", delta=orders_delta)
-    c.metric("Average order value", f"$" + f"{aov:,.2f}")
+    c.metric("Average order value", f"$" + f"{aov:,.2f}", help="Revenue from matching sales lines divided by distinct matching orders; category filters may exclude other lines in those orders.")
     d.metric("Unique customers", f"{customers:,}")
     st.markdown("#### Additional performance indicators")
     e, f, g = st.columns(3)
@@ -124,6 +126,7 @@ def metrics():
     g.metric("Top category share", f"{kpis['top_category_share']:.1%}" if revenue else "—")
 
 monthly = filtered.assign(month=filtered["order_date"].dt.to_period("M").dt.to_timestamp()).groupby("month")["revenue"].sum()
+monthly = monthly.reindex(pd.period_range(start, end, freq="M").to_timestamp(), fill_value=0)
 by_category = filtered.groupby("category")["revenue"].sum().sort_values(ascending=False)
 by_region = filtered.groupby("region")["revenue"].sum().sort_values(ascending=False)
 by_product = filtered.groupby("product_name")["revenue"].sum().sort_values(ascending=False)

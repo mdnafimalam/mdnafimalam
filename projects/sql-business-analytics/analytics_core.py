@@ -1,5 +1,6 @@
 """Reusable, testable analytics functions for Retail Intelligence."""
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pandas as pd
@@ -17,7 +18,7 @@ WHERE o.status = 'Completed'
 
 def load_sales(db_path: str | Path) -> pd.DataFrame:
     """Load completed order lines only; each order can have multiple lines."""
-    with sqlite3.connect(db_path) as con:
+    with closing(sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True)) as con:
         frame = pd.read_sql_query(SALES_SQL, con)
     frame["order_date"] = pd.to_datetime(frame["order_date"])
     return frame
@@ -71,7 +72,7 @@ def data_quality(frame: pd.DataFrame) -> dict:
 
 def database_integrity(db_path: str | Path) -> dict:
     """Check foreign keys, orphan records, and valid order status."""
-    with sqlite3.connect(db_path) as con:
+    with closing(sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True)) as con:
         fk_violations = len(con.execute("PRAGMA foreign_key_check").fetchall())
         bad_status = con.execute(
             "SELECT COUNT(*) FROM orders WHERE status NOT IN ('Completed', 'Canceled') OR status IS NULL"

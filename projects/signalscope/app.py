@@ -173,7 +173,12 @@ with st.sidebar:
 
     st.markdown("### Display")
     trend_style=st.selectbox("Trend chart",["Area","Line"],index=0)
-    top_n=st.slider("Ranking rows",3,max(3,min(20,len(all_sources))),min(8,max(3,min(20,len(all_sources)))),key="ranking_rows")
+    ranking_limit=min(20,len(all_sources))
+    if ranking_limit == 1:
+        top_n=1
+        st.caption("Ranking rows: 1 (one source available)")
+    else:
+        top_n=st.slider("Ranking rows",1,ranking_limit,min(8,ranking_limit),key="ranking_rows")
     min_score=st.slider("Minimum activity score",0,100,0,5)
     show_raw=st.toggle("Show raw event table",value=False)
     st.caption("Activity score is a descriptive heuristic, not a fraud or legal-risk prediction.")

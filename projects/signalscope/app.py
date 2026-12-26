@@ -335,7 +335,7 @@ with tabs[1]:
     c1,c2=st.columns([1.4,1])
     with c1:
         by_day=source_df.assign(date=source_df["timestamp"].dt.date).groupby("date").size()
-        by_day=by_day.reindex(pd.date_range(start_date,end_date,freq="D").date,fill_value=0).rename_axis("date").reset_index(name="events")
+        by_day=by_day.reindex(dates,fill_value=0).rename_axis("date").reset_index(name="events")
         fig=px.bar(by_day,x="date",y="events",title="Selected source activity timeline")
         fig.update_traces(marker_color="#a93444")
         fig.update_layout(**PLOT_LAYOUT)

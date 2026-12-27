@@ -299,6 +299,8 @@ with tabs[0]:
     )
 
     st.markdown("### Explainable source ranking")
+    if summary_view.empty:
+        st.info("No sources meet the minimum activity score. Lower the score threshold in the sidebar to see rankings.")
     st.dataframe(
         summary_view,
         hide_index=True,

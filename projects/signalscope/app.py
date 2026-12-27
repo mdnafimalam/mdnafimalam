@@ -179,9 +179,9 @@ with st.sidebar:
         st.caption("Ranking rows: 1 (one source available)")
     else:
         top_n=st.slider("Ranking rows",1,ranking_limit,min(8,ranking_limit),key="ranking_rows")
-    min_score=st.slider("Minimum activity score",0,100,0,5)
+    min_score=st.slider("Minimum activity score (ranking only)",0,100,0,5)
     show_raw=st.toggle("Show raw event table",value=False)
-    st.caption("Activity score is a descriptive heuristic, not a fraud or legal-risk prediction.")
+    st.caption("The score threshold and ranking rows affect only the displayed ranking and its CSV export, not other charts or metrics. Activity score is descriptive, not a fraud or legal-risk prediction.")
 
 if isinstance(date_window,(tuple,list)) and len(date_window)==2:
     start_date,end_date=date_window

@@ -136,12 +136,17 @@ else:
     raw=demo_path.read_text(encoding="utf-8")
 
 try:
-    events=parse_events(raw)
+    # Keep parsed uploads isolated to this browser session, not a shared cache.
+    parse_key = (source_mode, sha256(raw.encode("utf-8")).hexdigest(), sha256(Path(analytics.__file__).read_bytes()).hexdigest())
+    cached = st.session_state.get("_validated_events")
+    events = cached[1] if cached is not None and cached[0] == parse_key else parse_events(raw)
     # Charts use pandas nanosecond timestamps and daily date ranges.
     # Validate both the event times and their midnight boundaries before rendering.
-    for event in events:
-        pd.Timestamp(event["timestamp"]).as_unit("ns")
-        pd.Timestamp(event["timestamp"].date()).as_unit("ns")
+    if cached is None or cached[0] != parse_key:
+        for event in events:
+            pd.Timestamp(event["timestamp"]).as_unit("ns")
+            pd.Timestamp(event["timestamp"].date()).as_unit("ns")
+        st.session_state["_validated_events"] = (parse_key, events)
 except (ValueError, csv.Error, OverflowError) as exc:
     st.error(f"Invalid CSV: {exc}")
     st.stop()

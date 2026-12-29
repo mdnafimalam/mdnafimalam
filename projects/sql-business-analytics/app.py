@@ -113,6 +113,18 @@ prev_orders = previous["order_id"].nunique() if prior_covered else 0
 revenue_delta = f"{(revenue / prev_revenue - 1) * 100:+.1f}%" if prev_revenue else None
 orders_delta = f"{(orders / prev_orders - 1) * 100:+.1f}%" if prev_orders else None
 
+def safe_sales_csv(frame):
+    """Neutralize spreadsheet formulas in text cells; preserve numeric values."""
+    export = frame.copy()
+    def safe_cell(value):
+        if isinstance(value, str) and (value.startswith(("\t", "\r", "\n")) or value.lstrip().startswith(("=", "+", "-", "@"))):
+            return "'" + value
+        return value
+    for column in export.select_dtypes(include=["object", "string", "category"]).columns:
+        export[column] = export[column].map(safe_cell)
+    return export.to_csv(index=False).encode("utf-8")
+
+
 def metrics():
     a, b, c, d = st.columns(4)
     a.metric("Total revenue", f"$" + f"{revenue:,.2f}", delta=revenue_delta)
@@ -227,7 +239,7 @@ else:
     c.metric("Filtered order lines", f"{len(filtered):,}")
     st.markdown("### Exportable transaction detail")
     st.dataframe(filtered.sort_values("order_date", ascending=False), use_container_width=True, hide_index=True)
-    st.download_button("⬇ Download filtered sales CSV", filtered.to_csv(index=False).encode("utf-8"), file_name="retail_intelligence_filtered.csv", mime="text/csv")
+    st.download_button("⬇ Download filtered sales CSV", safe_sales_csv(filtered), file_name="retail_intelligence_filtered.csv", mime="text/csv")
     st.caption("Quality checks cover the filtered completed-order lines; they are not a full database audit.")
 
 st.divider()

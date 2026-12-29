@@ -9,23 +9,26 @@ OUTCOMES={"answered","missed","blocked","voicemail","other"}
 WEEKDAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
 
 def parse_events(text):
-    reader=csv.DictReader(io.StringIO(text), strict=True)
-    if not reader.fieldnames or not HEADERS.issubset(reader.fieldnames) or len(set(reader.fieldnames)) != len(reader.fieldnames):
-        raise ValueError("CSV requires timestamp, source_id, channel, outcome")
-    events=[]
-    for lineno,row in enumerate(reader,2):
-        try:
-            if None in row or any(row[key] is None for key in HEADERS):
-                raise ValueError("Incorrect number of columns")
-            stamp=datetime.fromisoformat((row["timestamp"] or "").strip().replace("Z","+00:00"))
-            source=(row["source_id"] or "").strip()
-            channel=(row["channel"] or "").strip().lower()
-            outcome=(row["outcome"] or "").strip().lower()
-        except (ValueError,TypeError,AttributeError) as exc:
-            raise ValueError(f"Line {lineno}: invalid timestamp or row") from exc
-        if not source or not channel or len(source)>100 or len(channel)>100 or outcome not in OUTCOMES:
-            raise ValueError(f"Line {lineno}: invalid source, channel, or outcome")
-        events.append({"timestamp":stamp,"source_id":source,"channel":channel,"outcome":outcome})
+    try:
+        reader=csv.DictReader(io.StringIO(text), strict=True)
+        if not reader.fieldnames or not HEADERS.issubset(reader.fieldnames) or len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("CSV requires timestamp, source_id, channel, outcome")
+        events=[]
+        for lineno,row in enumerate(reader,2):
+            try:
+                if None in row or any(row[key] is None for key in HEADERS):
+                    raise ValueError("Incorrect number of columns")
+                stamp=datetime.fromisoformat((row["timestamp"] or "").strip().replace("Z","+00:00"))
+                source=(row["source_id"] or "").strip()
+                channel=(row["channel"] or "").strip().lower()
+                outcome=(row["outcome"] or "").strip().lower()
+            except (ValueError,TypeError,AttributeError) as exc:
+                raise ValueError(f"Line {lineno}: invalid timestamp or row") from exc
+            if not source or not channel or len(source)>100 or len(channel)>100 or outcome not in OUTCOMES:
+                raise ValueError(f"Line {lineno}: invalid source, channel, or outcome")
+            events.append({"timestamp":stamp,"source_id":source,"channel":channel,"outcome":outcome})
+    except csv.Error as exc:
+        raise ValueError("Malformed CSV") from exc
     if not events:
         raise ValueError("No events found")
     if len({e["timestamp"].tzinfo is None for e in events})>1:
@@ -144,8 +147,8 @@ def quality_summary(events):
         "duplicate_rows":duplicates,
         "unique_sources":len(sources),
         "channels":len(channels),
-        "first_timestamp":min(e["timestamp"] for e in events),
-        "last_timestamp":max(e["timestamp"] for e in events),
+        "first_timestamp":min((e["timestamp"] for e in events), default=None),
+        "last_timestamp":max((e["timestamp"] for e in events), default=None),
     }
 
 

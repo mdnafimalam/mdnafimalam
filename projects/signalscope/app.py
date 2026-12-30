@@ -137,7 +137,8 @@ else:
 
 try:
     # Keep parsed uploads isolated to this browser session, not a shared cache.
-    parse_key = (source_mode, sha256(raw.encode("utf-8")).hexdigest(), sha256(Path(analytics.__file__).read_bytes()).hexdigest())
+    dataset_fingerprint = (source_mode, sha256(raw.encode("utf-8")).hexdigest())
+    parse_key = (*dataset_fingerprint, sha256(Path(analytics.__file__).read_bytes()).hexdigest())
     cached = st.session_state.get("_validated_events")
     events = cached[1] if cached is not None and cached[0] == parse_key else parse_events(raw)
     # Charts use pandas nanosecond timestamps and daily date ranges.
@@ -158,7 +159,6 @@ min_date=min(e["timestamp"].date() for e in events)
 max_date=max(e["timestamp"].date() for e in events)
 
 # Reset dataset-dependent widget state before creating widgets.
-dataset_fingerprint = (source_mode, sha256(raw.encode("utf-8")).hexdigest())
 if st.session_state.get("dataset_fingerprint") != dataset_fingerprint:
     for key in ("filter_dates", "filter_sources", "filter_channels", "filter_outcomes", "ranking_rows", "source_pick"):
         st.session_state.pop(key, None)

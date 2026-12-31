@@ -256,7 +256,11 @@ m1.metric("Events",f'{k["events"]:,}')
 m2.metric("Sources",k["sources"])
 m3.metric("Active days",k["active_days"])
 m4.metric("Unanswered",f'{k["unanswered_pct"]}%')
-m5.metric("Peak hour",f'{k["peak_hour"]:02d}:00')
+peak_hours = k["peak_hours"]
+peak_label = f"{peak_hours[0]:02d}:00" if len(peak_hours) == 1 else f"{len(peak_hours)} tied"
+m5.metric("Peak hour", peak_label)
+if len(peak_hours) > 1:
+    st.caption("Equal peak activity at: " + ", ".join(f"{hour:02d}:00" for hour in peak_hours))
 
 tabs=st.tabs(["◉ Overview","⌕ Source Explorer","◫ Temporal Patterns","✓ Data Quality","i Methodology"])
 

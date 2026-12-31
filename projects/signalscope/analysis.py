@@ -18,7 +18,10 @@ def parse_events(text):
             try:
                 if None in row or any(row[key] is None for key in HEADERS):
                     raise ValueError("Incorrect number of columns")
-                stamp=datetime.fromisoformat((row["timestamp"] or "").strip().replace("Z","+00:00"))
+                raw_stamp=(row["timestamp"] or "").strip()
+                if len(raw_stamp)<13 or raw_stamp[10] not in ("T", " "):
+                    raise ValueError("Timestamp must include a time")
+                stamp=datetime.fromisoformat(raw_stamp.replace("Z","+00:00"))
                 source=(row["source_id"] or "").strip()
                 channel=(row["channel"] or "").strip().lower()
                 outcome=(row["outcome"] or "").strip().lower()

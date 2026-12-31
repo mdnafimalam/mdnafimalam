@@ -106,6 +106,7 @@ def overview(events):
         "active_days":len({e["timestamp"].date() for e in events}),
         "unanswered_pct":round(100*sum(e["outcome"] in ("missed","blocked","voicemail") for e in events)/total,1),
         "peak_hour":peak,
+        "peak_hours":[hour for hour, count in hours.items() if count == hours[peak]],
     }
 
 def source_summary(events):

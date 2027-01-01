@@ -368,7 +368,7 @@ with tabs[1]:
         st.plotly_chart(fig,use_container_width=True)
 
     st.markdown("#### Why this source is highlighted")
-    st.markdown(f'<div class="notice">{source_stats["signals"]}</div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="notice">{escape(str(source_stats["signals"]))}</div>',unsafe_allow_html=True)
     st.dataframe(
         source_df[["timestamp","channel","outcome"]].sort_values("timestamp",ascending=False),
         hide_index=True,use_container_width=True

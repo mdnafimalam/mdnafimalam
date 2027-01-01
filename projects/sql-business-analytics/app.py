@@ -86,6 +86,9 @@ if not isinstance(dates, (tuple, list)) or len(dates) != 2:
     st.info("Choose both a start and an end date.")
     st.stop()
 start, end = dates
+if start > end:
+    st.warning("Start date must not be after end date.")
+    st.stop()
 filtered = filter_sales(data, start, end, categories, regions, segments)
 
 st.markdown(
@@ -234,9 +237,13 @@ else:
     quality = data_quality(filtered)
     missing = quality["missing_required"]
     negative = quality["negative_revenue"]
-    a.metric("Missing key values", missing)
+    a.metric("Missing required cells", missing)
     b.metric("Negative revenue lines", negative)
     c.metric("Filtered order lines", f"{len(filtered):,}")
+    d, e, f = st.columns(3)
+    d.metric("Nonpositive quantity lines", quality["invalid_quantity"])
+    e.metric("Negative unit price lines", quality["negative_price"])
+    f.metric("Revenue mismatch lines", quality["revenue_mismatches"])
     st.markdown("### Exportable transaction detail")
     st.dataframe(filtered.sort_values("order_date", ascending=False), use_container_width=True, hide_index=True)
     st.download_button("⬇ Download filtered sales CSV", safe_sales_csv(filtered), file_name="retail_intelligence_filtered.csv", mime="text/csv")

@@ -119,14 +119,17 @@ with st.sidebar:
 
 if source_mode=="Upload CSV":
     if upload is None:
+        st.session_state.pop("_validated_events", None)
         st.info("Upload a CSV file or switch to Synthetic demo.")
         st.stop()
     if upload.size>2_000_000:
+        st.session_state.pop("_validated_events", None)
         st.error("Maximum upload size is 2 MB.")
         st.stop()
     try:
         raw=upload.getvalue().decode("utf-8-sig")
     except UnicodeError:
+        st.session_state.pop("_validated_events", None)
         st.error("Please upload a UTF-8 CSV file.")
         st.stop()
 else:
@@ -149,6 +152,7 @@ try:
             pd.Timestamp(event["timestamp"].date()).as_unit("ns")
         st.session_state["_validated_events"] = (parse_key, events)
 except (ValueError, csv.Error, OverflowError) as exc:
+    st.session_state.pop("_validated_events", None)
     st.error(f"Invalid CSV: {exc}")
     st.stop()
 
